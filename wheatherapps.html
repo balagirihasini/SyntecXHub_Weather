@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather App - React</title>
+
+    <!-- React CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script crossorigin src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(to right, #4facfe, #00f2fe);
+            margin: 0;
+            padding: 0;
+            color: white;
+            text-align: center;
+        }
+        .container {
+            margin: 40px auto;
+            width: 90%;
+            max-width: 500px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+        }
+        input {
+            padding: 10px;
+            width: 70%;
+            border: none;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            background: #003e7e;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .weather-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+        }
+        .forecast {
+            margin-top: 20px;
+        }
+        .day-box {
+            background: rgba(255,255,255,0.15);
+            margin: 10px;
+            padding: 10px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Weather App</h1>
+    <div id="root"></div>
+
+    <script type="text/babel">
+
+        function WeatherApp() {
+            const [city, setCity] = React.useState("");
+            const [weather, setWeather] = React.useState(null);
+            const [forecast, setForecast] = React.useState([]);
+            const [error, setError] = React.useState("");
+
+            // Your API Key
+            const API_KEY = "283d5b530e58215a57e06c3b31530cce";
+
+            // Fetch weather data
+            const getWeather = async () => {
+                try {
+                    if (!city.trim()) {
+                        setError("Please enter a city name.");
+                        return;
+                    }
+
+                    setError("");
+
+                    // CURRENT WEATHER API
+                    const currentUrl = `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${API_KEY}&units=metric`;
+
+                    const res = await fetch(currentUrl);
+
+                    if (!res.ok) {
+                        throw new Error("City not found");
+                    }
+
+                    const data = await res.json();
+                    setWeather(data);
+
+                    // FORECAST API
+                    const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${API_KEY}&units=metric`;
+
+                    const res2 = await fetch(forecastUrl);
+                    const forecastData = await res2.json();
+
+                    // Take only 5 items (one each day)
+                    const filtered = forecastData.list.filter((_, i) => i % 8 === 0);
+                    setForecast(filtered);
+
+                } catch (err) {
+                    setError(err.message);
+                }
+            };
+
+            return (
+                <div className="container">
+                    <input 
+                        type="text" 
+                        placeholder="Enter city name" 
+                        value={city} 
+                        onChange={(e) => setCity(e.target.value)} 
+                    />
+                    <br />
+                    <button onClick={getWeather}>Get Weather</button>
+
+                    {error && <p style={{color: "#ff3333"}}>{error}</p>}
+
+                    {weather && (
+                        <div className="weather-box">
+                            <h2>{weather.name}</h2>
+                            <h3>{weather.main.temp}°C</h3>
+                            <p>{weather.weather[0].description}</p>
+                        </div>
+                    )}
+
+                    {forecast.length > 0 && (
+                        <div className="forecast">
+                            <h2>5 - Day Forecast</h2>
+                            {forecast.map((day, index) => (
+                                <div className="day-box" key={index}>
+                                    <h3>{day.dt_txt.substring(0, 10)}</h3>
+                                    <p>Temp: {day.main.temp}°C</p>
+                                    <p>{day.weather[0].description}</p>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        ReactDOM.createRoot(document.getElementById("root")).render(<WeatherApp />);
+    </script>
+</body>
+</html>
